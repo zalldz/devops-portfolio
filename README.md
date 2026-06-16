@@ -39,7 +39,7 @@ that run on my homelab (Ubuntu server, Telegram alerts, Home Assistant).
 
 - **GitHub**: [zalldz](https://github.com/zalldz)
 - **Location**: Lamongan/Babat, Jawa Timur, Indonesia
-- **Open to**: Remote, Jepang, Gresik, Bekasi
+- **Open to**: Remote, Gresik, Bekasi
 
 ---
 
