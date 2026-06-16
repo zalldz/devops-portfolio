@@ -47,11 +47,12 @@ jobs:
           sys.exit(1 if errors else 0)
           "
 
-      - name: Check Markdown links
-        uses: lycheeverbose/lychee-action@v1
-        with:
-          args: --verbose --no-progress './**/*.md'
-          fail: false
+      # - name: Check Markdown links
+      #   uses: lycheeverbose/lychee-action@v1.11.0
+      #   with:
+      #     args: --verbose --no-progress './**/*.md'
+      #     fail: false
+      #   continue-on-error: true
 
   # ── Smoke Tests ───────────────────────────────────────────────────
   smoke-test:
