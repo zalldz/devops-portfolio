@@ -39,7 +39,7 @@ jobs:
             if [ -d "$DEPLOY_DIR/.git" ]; then
               cd "$DEPLOY_DIR"
               git fetch origin
-              git reset --hard origin/main
+              git reset --hard origin/master
             else
               git clone https://github.com/zalldz/devops-portfolio.git "$DEPLOY_DIR"
             fi
