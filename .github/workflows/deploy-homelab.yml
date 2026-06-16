@@ -46,7 +46,9 @@ jobs:
 
             echo "==> Restarting services..."
             cd "$DEPLOY_DIR/05-monitoring"
+            docker compose -f docker-compose.monitoring.yml down --remove-orphans 2>/dev/null || true
             docker compose -f docker-compose.monitoring.yml up -d --remove-orphans
+            docker compose -f docker-compose.monitoring.yml ps
 
             echo "==> Deployment complete ✅"
 
