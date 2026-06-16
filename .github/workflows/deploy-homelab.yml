@@ -1,0 +1,78 @@
+name: Deploy to Homelab
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        default: "homelab"
+        type: choice
+        options:
+          - homelab
+
+jobs:
+  deploy:
+    name: Deploy to Homelab
+    runs-on: ubuntu-latest
+    environment: homelab
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── SSH Deploy ──────────────────────────────────────────────
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.HOMELAB_HOST }}
+          username: ${{ secrets.HOMELAB_USER }}
+          key: ${{ secrets.HOMELAB_SSH_KEY }}
+          port: ${{ secrets.HOMELAB_PORT || 22 }}
+          script: |
+            set -euo pipefail
+
+            DEPLOY_DIR="/home/boo/devops-portfolio"
+            echo "==> Deploying to $DEPLOY_DIR"
+
+            if [ -d "$DEPLOY_DIR/.git" ]; then
+              cd "$DEPLOY_DIR"
+              git fetch origin
+              git reset --hard origin/main
+            else
+              git clone https://github.com/zalldz/devops-portfolio.git "$DEPLOY_DIR"
+            fi
+
+            echo "==> Restarting services..."
+            cd "$DEPLOY_DIR/05-monitoring"
+            docker compose -f docker-compose.monitoring.yml up -d --remove-orphans
+
+            echo "==> Deployment complete ✅"
+
+      # ── Notify Telegram ─────────────────────────────────────────
+      - name: Notify Telegram — Success
+        if: success()
+        run: |
+          MSG="✅ *DevOps Portfolio Deployed*%0A%0ABranch: ${{ github.ref_name }}%0ACommit: ${{ github.event.head_commit.message }}%0ATime: $(date -u '+%Y-%m-%d %H:%M UTC')"
+          curl -s "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+            -d "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
+            -d "text=$MSG" \
+            -d "parse_mode=Markdown" > /dev/null
+
+      - name: Notify Telegram — Failure
+        if: failure()
+        run: |
+          MSG="❌ *DevOps Portfolio Deploy Failed*%0A%0ABranch: ${{ github.ref_name }}%0ACommit: ${{ github.event.head_commit.message }}%0AWorkflow: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          curl -s "https://api.telegram.org/bot${{ secrets.TELEGRAM_BOT_TOKEN }}/sendMessage" \
+            -d "chat_id=${{ secrets.TELEGRAM_CHAT_ID }}" \
+            -d "text=$MSG" \
+            -d "parse_mode=Markdown" > /dev/null
+
+# ── Required Secrets ────────────────────────────────────────────────
+# HOMELAB_HOST     — IP or hostname of homelab server
+# HOMELAB_USER     — SSH username
+# HOMELAB_SSH_KEY  — Private SSH key (full content)
+# HOMELAB_PORT     — SSH port (default: 22)
+# TELEGRAM_BOT_TOKEN
+# TELEGRAM_CHAT_ID

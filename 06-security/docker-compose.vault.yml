@@ -1,0 +1,26 @@
+version: "3.8"
+
+# ── HashiCorp Vault (Dev Mode) ─────────────────────────────────────
+# For learning secrets management. DO NOT use in production.
+#
+# Usage:
+#   docker compose -f docker-compose.vault.yml up -d
+#   Vault UI: http://localhost:8200 (root token: devroot)
+
+services:
+  vault:
+    image: hashicorp/vault:1.17
+    container_name: dp-vault
+    cap_add:
+      - IPC_LOCK
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: "devroot"
+      VAULT_DEV_LISTEN_ADDRESS: "0.0.0.0:8200"
+    ports:
+      - "8200:8200"
+    volumes:
+      - vault_data:/vault/file
+    restart: unless-stopped
+
+volumes:
+  vault_data:

@@ -1,0 +1,11 @@
+# ── ConfigMap ──────────────────────────────────────────────────────
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+  namespace: devops-portfolio
+data:
+  NODE_ENV: "production"
+  PORT: "3000"
+  # Note: DATABASE_URL and REDIS_URL should be in Secrets
+  # These are non-sensitive config only

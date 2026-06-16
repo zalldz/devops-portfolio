@@ -1,0 +1,84 @@
+---
+# ── Playbook: Install node_exporter ────────────────────────────────
+# Usage: ansible-playbook playbook-setup-monitoring.yml -i inventory.ini
+
+- name: Setup node_exporter for Prometheus
+  hosts: homelab
+  become: yes
+  gather_facts: yes
+
+  vars:
+    node_exporter_version: "1.8.1"
+    node_exporter_port: 9100
+    node_exporter_user: node_exporter
+
+  tasks:
+    - name: Create node_exporter user
+      user:
+        name: "{{ node_exporter_user }}"
+        shell: /usr/sbin/nologin
+        system: yes
+        create_home: no
+
+    - name: Download node_exporter
+      get_url:
+        url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.linux-amd64.tar.gz"
+        dest: /tmp/node_exporter.tar.gz
+        mode: "0644"
+
+    - name: Extract node_exporter
+      unarchive:
+        src: /tmp/node_exporter.tar.gz
+        dest: /usr/local/bin/
+        remote_src: yes
+        extra_opts:
+          - --strip-components=1
+          - --wildcards
+          - "*/node_exporter"
+
+    - name: Create systemd service
+      copy:
+        dest: /etc/systemd/system/node_exporter.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Prometheus Node Exporter
+          After=network.target
+
+          [Service]
+          User={{ node_exporter_user }}
+          Group={{ node_exporter_user }}
+          Type=simple
+          ExecStart=/usr/local/bin/node_exporter \
+            --collector.systemd \
+            --collector.processes \
+            --web.listen-address=:{{ node_exporter_port }}
+          Restart=always
+          RestartSec=5
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Reload systemd
+      systemd:
+        daemon_reload: yes
+
+    - name: Enable and start node_exporter
+      systemd:
+        name: node_exporter
+        enabled: yes
+        state: started
+
+    - name: Verify node_exporter is running
+      uri:
+        url: "http://localhost:{{ node_exporter_port }}/metrics"
+        return_content: no
+        status_code: 200
+      register: result
+      retries: 3
+      delay: 5
+      until: result.status == 200
+
+    - name: Show status
+      debug:
+        msg: "node_exporter running on port {{ node_exporter_port }} ✅"

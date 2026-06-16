@@ -1,0 +1,36 @@
+# ── AlertManager Configuration ─────────────────────────────────────
+# Routes alerts to Telegram webhook
+
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ["alertname", "severity"]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: "telegram"
+
+  routes:
+    - match:
+        severity: critical
+      repeat_interval: 1h
+      receiver: "telegram"
+
+receivers:
+  - name: "telegram"
+    webhook_configs:
+      - url: "http://telegram-bot:8080/alert"
+        send_resolved: true
+        max_alerts: 10
+
+# ── Telegram Bot Sidecar (optional) ──────────────────────────────
+# If you have a Telegram bot webhook receiver, configure it here.
+# Otherwise, use a simple webhook relay:
+#
+#   docker run -d \
+#     -e TELEGRAM_BOT_TOKEN=xxx \
+#     -e TELEGRAM_CHAT_ID=xxx \
+#     --name telegram-bot \
+#     --network monitoring \
+#     ghcr.io/metalmatze/alertmanager-bot:latest

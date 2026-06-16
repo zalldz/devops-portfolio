@@ -1,0 +1,26 @@
+# ── Architecture Diagram ────────────────────────────────────────────
+# Text-based architecture description (import into draw.io)
+#
+# Architecture: Developer → GitHub → CI/CD → Docker → Homelab → Monitoring
+#
+# Copy this into draw.io (File → Import From → Text):
+
+# DevOps Portfolio Architecture
+#
+# [Developer] --push--> [GitHub]
+# [GitHub] --trigger--> [GitHub Actions CI]
+# [GitHub Actions CI] --lint & test--> [Build Docker Image]
+# [Build Docker Image] --push--> [Docker Registry]
+# [GitHub Actions CD] --SSH deploy--> [Homelab Server]
+# [Homelab Server] --runs--> [Docker Compose Stack]
+# [Docker Compose Stack] --includes--> [Nginx]
+# [Docker Compose Stack] --includes--> [Node.js API]
+# [Docker Compose Stack] --includes--> [PostgreSQL]
+# [Docker Compose Stack] --includes--> [Redis]
+# [Homelab Server] --metrics--> [Prometheus]
+# [Homelab Server] --logs--> [Loki]
+# [Prometheus] --visualize--> [Grafana]
+# [Loki] --visualize--> [Grafana]
+# [Prometheus] --alerts--> [AlertManager]
+# [AlertManager] --notify--> [Telegram]
+# [Grafana] --dashboards--> [Telegram - optional]

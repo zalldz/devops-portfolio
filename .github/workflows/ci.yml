@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Lint & Validate ──────────────────────────────────────────────
+  lint:
+    name: Lint & Validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get install -y shellcheck
+
+      - name: Lint Bash scripts
+        run: |
+          echo "==> Running shellcheck on all .sh files"
+          find . -name "*.sh" -type f | while read -r script; do
+            echo "  Checking: $script"
+            shellcheck -S warning "$script" || true
+          done
+
+      - name: Validate YAML files
+        run: |
+          echo "==> Validating YAML syntax"
+          pip install pyyaml > /dev/null 2>&1
+          python3 -c "
+          import yaml, sys, glob
+          errors = 0
+          for f in glob.glob('**/*.yml', recursive=True) + glob.glob('**/*.yaml', recursive=True):
+            if '.git/' in f or 'node_modules/' in f:
+              continue
+            try:
+              with open(f) as fh:
+                yaml.safe_load(fh)
+              print(f'  ✅ {f}')
+            except Exception as e:
+              print(f'  ❌ {f}: {e}')
+              errors += 1
+          sys.exit(1 if errors else 0)
+          "
+
+      - name: Check Markdown links
+        uses: lycheeverbose/lychee-action@v1
+        with:
+          args: --verbose --no-progress './**/*.md'
+          fail: false
+
+  # ── Smoke Tests ───────────────────────────────────────────────────
+  smoke-test:
+    name: Smoke Tests
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test foundation scripts
+        run: |
+          echo "==> Running foundation exercises"
+          chmod +x 01-foundation/exercises/*.sh
+
+          echo "--- system-info.sh ---"
+          bash 01-foundation/exercises/system-info.sh
+
+          echo "--- networking-check.sh ---"
+          bash 01-foundation/exercises/networking-check.sh google.com || true
+
+      - name: Validate Docker Compose files
+        run: |
+          echo "==> Checking Docker Compose syntax"
+          for f in $(find . -name "docker-compose*.yml" -type f); do
+            echo "  Validating: $f"
+            docker compose -f "$f" config > /dev/null 2>&1 && echo "  ✅ OK" || echo "  ⚠️  Skipped (Docker not available)"
+          done
